@@ -26,13 +26,14 @@ export default async function save({ project, svg }: Input) {
     Make it again, or stop?`);
   }
 
-  /** Did `scripts/export.sh` write every logo file? */
-  const saved: boolean = await request(`Run scripts/export.sh ${svg}
+  /** Did `draw_concepts/pick/export.sh` write every logo file? */
+  const saved: boolean = await request(`Run draw_concepts/pick/export.sh ${svg}
   ${project}/assets ${project}/.logo/set from this program's folder.
   Answer yes when it exits 0.`);
 
   if (!saved) {
-    return askUser(question=`scripts/export.sh failed for ${svg}. Install
+    return askUser(question=`draw_concepts/pick/export.sh
+    failed for ${svg}. Install
     rsvg-convert and ImageMagick, then run logo-creation again?`);
   }
 
