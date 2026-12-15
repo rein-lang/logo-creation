@@ -28,15 +28,15 @@ export default async function draw_concepts({ project }: Input) {
     drawn. Draw them again, or stop?`);
   }
 
-  /** Does `scripts/check-svg.sh` pass now? */
-  const valid: boolean = await request(`Run scripts/check-svg.sh
+  /** Does `check-svg.sh` pass now? */
+  const valid: boolean = await request(`Run check-svg.sh
   ${project}/.logo/concepts from this program's folder. When it fails,
   fix each concept it names and run it again, at most three times.
   Answer yes when it exits 0.`);
 
   if (!valid) {
     return askUser(question=`The logo concepts for ${project} still fail
-    scripts/check-svg.sh. Fix them by hand, or draw new ones?`);
+    check-svg.sh. Fix them by hand, or draw new ones?`);
   }
 
   return pick(project=project);

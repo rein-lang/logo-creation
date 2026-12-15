@@ -44,11 +44,11 @@ flowchart TD
 | --- | --- |
 | `main.rein` | Entry. Resumes from `.logo/brief.md` when an earlier run wrote it. |
 | `write_brief.rein` | Reads the project and writes the brief. Asks before it replaces a logo. |
-| `draw_concepts.rein` | A subagent draws three SVG concepts. `scripts/check-svg.sh` checks them. |
-| `draw_concepts/pick.rein` | `scripts/preview.sh` renders the concepts. `scripts/mockup.sh` shows them in place. The user picks one or a refinement. |
-| `draw_concepts/pick/save.rein` | `scripts/export.sh` saves the logo files to `assets/`. |
+| `draw_concepts.rein` | A subagent draws three SVG concepts. `check-svg.sh` checks them. |
+| `draw_concepts/pick.rein` | `draw_concepts/preview.sh` renders the concepts. `draw_concepts/mockup.sh` shows them in place. The user picks one or a refinement. |
+| `draw_concepts/pick/save.rein` | `draw_concepts/pick/export.sh` saves the logo files to `assets/`. |
 | `draw_concepts/pick/refine.rein` | Copies the picked concept to `.logo/base.svg`. The next round draws variations of it. |
-| `scripts/mockup.sh` | Shows each concept as a round avatar, a site header and a favicon. |
+| `draw_concepts/mockup.sh` | Shows each concept as a round avatar, a site header and a favicon. |
 | `scripts/test.sh` | Self-test for the scripts. |
 
 ## Output
@@ -65,7 +65,7 @@ Work files go to `<project>/.logo/`. The program deletes that folder at the end.
 ## Patterns this program shows
 
 - **Rules in code.** Typed answers (`boolean`, unions) pick the branch. The prompt text does not decide. See the `info.logo == "has a logo"` check in `write_brief.rein`.
-- **Scripts, not inline commands.** Each shell step is a script in `scripts/`. A request names the script and its arguments. You can run and test each script by hand.
+- **Scripts, not inline commands.** Each shell step is a script next to the `.rein` file that runs it. A request names the script and its arguments. You can run and test each script by hand.
 - **A script as a gate.** `check-svg.sh` checks each concept: a square `viewBox`, no `<text>`, no `<image>`, at most 3 colors, at most 8 KB. The agent runs it and answers `valid`. The process goes on only on yes.
 - **Subagent hand-off.** `draw_concepts.rein` uses `delegate` to give the drawing to a subagent.
 - **Retry without a cycle.** Rein has no loops. On "none of them", the agent writes the feedback to `.logo/feedback.md` and starts the program again. `main` finds the brief and goes to `draw_concepts`.
