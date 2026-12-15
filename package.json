@@ -1,6 +1,6 @@
 {
   "name": "logo-creation",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Create a logo for a project: write a brief, draw three SVG concepts, let the user pick one, then save the logo files.",
   "license": "MIT",
   "repository": "github:rein-lang/logo-creation",
