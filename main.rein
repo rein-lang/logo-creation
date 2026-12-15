@@ -6,6 +6,7 @@ interface Input {
   project: string;
 }
 
+@timeout("10m")
 /**
  * Create a logo for a project: write a brief, draw three SVG concepts,
  * let the user pick one, then save the logo files.
