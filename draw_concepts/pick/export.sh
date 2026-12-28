@@ -1,6 +1,7 @@
 #!/bin/sh
 # Save the picked concept as the project's logo files.
-# Writes logo.svg, logo-<size>.png and favicon.ico to the output folder.
+# Writes logo.svg, logo-<size>.png, favicon.ico and apple-touch-icon.png to
+# the output folder.
 # With a set folder, also copies each *.svg in it and renders it at 512 px.
 # Usage: export.sh <concept svg> <output folder> [set folder]
 set -eu
@@ -13,6 +14,8 @@ for px in 16 32 48 180 192 512; do
   rsvg-convert -w "$px" -h "$px" "$svg" -o "$out/logo-$px.png"
 done
 magick "$out/logo-16.png" "$out/logo-32.png" "$out/logo-48.png" "$out/favicon.ico"
+# iOS shows a transparent part as black, so this file has a white background.
+rsvg-convert -b white -w 180 -h 180 "$svg" -o "$out/apple-touch-icon.png"
 if [ -n "$set_dir" ]; then
   for f in "$set_dir"/*.svg; do
     n=$(basename "$f" .svg)

@@ -46,7 +46,7 @@ flowchart TD
 | `write_brief.rein` | Reads the project and writes the brief. Asks before it replaces a logo. |
 | `draw_concepts.rein` | A subagent draws three SVG concepts. `check-svg.sh` checks them. |
 | `draw_concepts/pick.rein` | `draw_concepts/preview.sh` renders the concepts. `draw_concepts/mockup.sh` shows them in place. The user picks one or a refinement. |
-| `draw_concepts/pick/save.rein` | `draw_concepts/pick/export.sh` saves the logo files to `assets/`. |
+| `draw_concepts/pick/save.rein` | `draw_concepts/pick/export.sh` saves the logo files to `assets/`. A web app also gets its icon links in the served HTML. |
 | `draw_concepts/pick/refine.rein` | Copies the picked concept to `.logo/base.svg`. The next round draws variations of it. |
 | `draw_concepts/mockup.sh` | Shows each concept as a round avatar, a site header and a favicon. |
 | `scripts/test.sh` | Self-test for the scripts. |
@@ -58,6 +58,7 @@ The program writes these files to `<project>/assets/`:
 - `logo.svg`
 - `logo-16.png`, `logo-32.png`, `logo-48.png`, `logo-180.png`, `logo-192.png`, `logo-512.png`
 - `favicon.ico` (16, 32 and 48 px)
+- `apple-touch-icon.png` (180 px, white background) for the phone home screen
 - `logo-square.svg`, `logo-circle.svg`, `logo-mark.svg` (the logo set) and a 512 px PNG of each: `logo-square-512.png`, `logo-circle-512.png`, `logo-mark-512.png`
 
 Work files go to `<project>/.logo/`. The program deletes that folder at the end.

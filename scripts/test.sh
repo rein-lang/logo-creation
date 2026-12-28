@@ -29,6 +29,8 @@ test -s "$tmp/good/mockup.png"
 for f in logo.svg logo-16.png logo-512.png favicon.ico; do
   test -s "$tmp/assets/$f"
 done
+# the phone icon must be opaque: iOS shows a transparent part as black
+test "$(magick identify -format '%[opaque] %wx%h' "$tmp/assets/apple-touch-icon.png")" = "True 180x180"
 
 mkdir "$tmp/set"
 cp "$tmp/good/1.svg" "$tmp/set/logo-square.svg"

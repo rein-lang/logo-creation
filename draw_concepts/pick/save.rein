@@ -32,14 +32,19 @@ export default async function save({ project, svg }: Input) {
   Answer yes when it exits 0.`);
 
   if (!saved) {
-    return askUser(question=`draw_concepts/pick/export.sh
-    failed for ${svg}. Install
-    rsvg-convert and ImageMagick, then run logo-creation again?`);
+    return askUser(question=`draw_concepts/pick/export.sh failed for ${svg}.
+    Install rsvg-convert and ImageMagick, then run logo-creation again?`);
   }
 
   return `The logo of ${project} is in \`assets/\`: logo.svg, PNG files
-  from 16 to 512 pixels, favicon.ico, and the set logo-square.svg,
-  logo-circle.svg and logo-mark.svg with a 512 px PNG of each. Add the
+  from 16 to 512 pixels, favicon.ico, apple-touch-icon.png, and the set
+  logo-square.svg, logo-circle.svg and logo-mark.svg with a 512 px PNG of
+  each. When ${project} is a web app or a site, put favicon.ico and
+  apple-touch-icon.png in the folder it serves files from. Link both in the
+  head of the HTML that the server sends, not in a client-only component:
+  \`<link rel="icon" href="...">\` and \`<link rel="apple-touch-icon"
+  sizes="180x180" href="...">\`. Then read the served HTML with curl and make
+  sure that both links are in it and that each one gives an image. Add the
   logo to the README of ${project}: a centered \`<p align="center"><img
   src="assets/logo.svg" width="160"></p>\` above the title. Delete
   \`.logo/\` in ${project}. Show the user the result.`;
