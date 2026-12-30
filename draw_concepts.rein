@@ -6,8 +6,12 @@ interface Input {
 }
 
 interface Drawing {
-  /** Did the subagent write the three concepts? */
-  drawn: boolean;
+  /**
+   * `drawn` when the three concepts exist. `brief_missing` when
+   * `.logo/brief.md` does not exist. `write_failed` when a concept cannot
+   * be written. `agent_stopped` when the drawing stops before it is done.
+   */
+  result: "drawn" | "brief_missing" | "write_failed" | "agent_stopped";
   /**
    * `-` when the concepts are drawn. Else what failed, why, and what to do,
    * in one line.
@@ -16,8 +20,12 @@ interface Drawing {
 }
 
 interface Check {
-  /** Does `check-svg.sh` exit 0? */
-  valid: boolean;
+  /**
+   * `valid` when `check-svg.sh` exits 0. `usage` when it got no folder.
+   * `missing_tool` when `xmllint` is not installed. `bad_svg` when a concept
+   * fails a check. The kind is the one that starts its first line.
+   */
+  result: "valid" | "usage" | "missing_tool" | "bad_svg";
   /**
    * All lines that `check-svg.sh` printed, as they are. `-` when it exits 0.
    */
@@ -29,7 +37,7 @@ interface Check {
  * script.
  */
 export default async function draw_concepts({ project }: Input) {
-  /** Did the subagent write the three concepts? */
+  /** Are the three concepts drawn, or what failed? */
   const drawing: Drawing = await request(
     delegate(model=`use opus model`, task=`Read \`.logo/brief.md\` and,
     if it exists, \`.logo/feedback.md\` in ${project}. If
@@ -39,24 +47,24 @@ export default async function draw_concepts({ project }: Input) {
     \`2.svg\` and \`3.svg\`. Each one is a simple mark that reads at 16
     pixels: a square viewBox, flat shapes, at most three colors, no text,
     no embedded images. Each one must stay legible on white and on
-    #0d1117. Write over older concepts. Answer drawn yes when all three
-    exist. Else answer no, and give the error: what failed, why, and what
-    to do.`),
+    #0d1117. Write over older concepts. Answer drawn when all three
+    exist. Else answer the kind that fits, and give the error: what
+    failed, why, and what to do.`),
   );
 
-  if (!drawing.drawn) {
+  if (drawing.result !== "drawn") {
     return askUser(question=`The logo concepts for ${project} were not
     drawn. ${drawing.error} Draw them again, or stop?`);
   }
 
-  /** Does `check-svg.sh` pass now? */
+  /** Does `check-svg.sh` pass now, or what failed? */
   const check: Check = await request(`Run check-svg.sh
   ${project}/.logo/concepts from this program's folder. When it fails,
   fix each concept it names and run it again, at most three times.
-  Answer valid yes when it exits 0. Else answer no, and give the error:
-  the lines it printed, as they are.`);
+  Answer valid when it exits 0. Else answer the kind that starts its
+  first line, and give the error: the lines it printed, as they are.`);
 
-  if (!check.valid) {
+  if (check.result !== "valid") {
     return askUser(question=`The logo concepts for ${project} still fail
     check-svg.sh. ${check.error} Fix them by hand, or draw new ones?`);
   }
