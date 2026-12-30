@@ -71,9 +71,9 @@ fails write_failed "$pick/export.sh" "$tmp/good/1.svg" "$tmp/broken.svg/out"
 # a picture that cannot be written is not a bad SVG
 mkdir -p "$tmp/taken/logo-16.png"
 fails write_failed "$pick/export.sh" "$tmp/good/1.svg" "$tmp/taken"
-# a PATH with only what the script needs to find fail.sh
+# a PATH with only what fail.sh needs
 mkdir "$tmp/few" "$tmp/bin"
-ln -s "$(command -v dirname)" "$tmp/few/dirname"
+ln -s "$(command -v dirname)" "$(command -v grep)" "$tmp/few"
 tools="$tmp/few"
 fails missing_tool "$pick/export.sh" "$tmp/good/1.svg" "$tmp/out"
 fails missing_tool "$pick/save/check-icons.sh" http://127.0.0.1

@@ -1,9 +1,12 @@
 #!/bin/sh
-# The error line of each script. Source it, or run it to print one line:
+# The error line of each script. errors.struct.rein is the one list of kinds.
+# Set `root` to this folder and source it, or run it to print one line:
 # fail.sh <kind> <what failed and why> <what to do>
 code=${CLAUDE_CODE_SESSION_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}
 
 fail() { # <kind> <what failed and why> <what to do>
+  grep -q "| \"$1\"" "$root/errors.struct.rein" ||
+    set -- usage "$1 is not a kind of errors.struct.rein: $2" "$3"
   echo "$1: $2. $3. Your drawings are safe and the pencils are still sharp. Run code: $code" >&2
   exit 1
 }
@@ -25,10 +28,9 @@ need() { # <tool> <package>
 
 case $0 in
   fail.sh | */fail.sh)
+    root=$(dirname "$0")
     [ $# -eq 3 ] || fail usage "fail.sh got $# values and needs 3" \
       "Give the kind, what failed and what to do"
-    grep -q "| \"$1\"" "$(dirname "$0")/errors.struct.rein" ||
-      fail usage "$1 is not a kind of errors.struct.rein" "Use a kind of that file"
     fail "$@"
     ;;
 esac

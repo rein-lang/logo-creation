@@ -6,8 +6,9 @@
 # Usage: export.sh <concept svg> <output folder> [set folder]
 # A failure prints the one line of fail.sh.
 set -eu
+root=$(dirname "$0")/../..
 # shellcheck source=../../fail.sh
-. "$(dirname "$0")/../../fail.sh"
+. "$root/fail.sh"
 
 save() { # <file or folder> <command...>
   path=$1

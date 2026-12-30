@@ -4,8 +4,9 @@
 # A failure prints the one line of fail.sh.
 set -euf
 here=$(dirname "$0")
+root=$here/../../..
 # shellcheck source=../../../fail.sh
-. "$here/../../../fail.sh"
+. "$root/fail.sh"
 
 [ $# -eq 1 ] || fail usage "check-icons.sh got $# values and needs 1" \
   "Run check-icons.sh <page url>"
