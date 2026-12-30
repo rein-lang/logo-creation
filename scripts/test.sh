@@ -38,4 +38,32 @@ cp "$tmp/good/1.svg" "$tmp/set/logo-square.svg"
 for f in logo-square.svg logo-square-512.png; do
   test -s "$tmp/set-out/$f"
 done
+
+# each failure prints one line: its kind, the cause, what to do, a run code
+fails() { # <kind> <export.sh arguments...>
+  kind=$1
+  shift
+  if "$shell" "$root/draw_concepts/pick/export.sh" "$@" > /dev/null 2> "$tmp/err"; then
+    echo "export.sh passed, expected $kind"; exit 1
+  fi
+  if [ "$(wc -l < "$tmp/err")" -ne 1 ] ||
+    ! grep -q "^$kind: .*\. .*\. Run code: test-run$" "$tmp/err"; then
+    echo "expected one $kind line, got:"; cat "$tmp/err"; exit 1
+  fi
+}
+shell=$(command -v sh)
+export CLAUDE_CODE_SESSION_ID=test-run
+mkdir "$tmp/empty"
+echo "not an svg" > "$tmp/broken.svg"
+fails usage
+fails bad_svg "$tmp/none.svg" "$tmp/out"
+fails bad_svg "$tmp/broken.svg" "$tmp/out"
+fails bad_svg "$tmp/good/1.svg" "$tmp/out" "$tmp/empty"
+fails write_failed "$tmp/good/1.svg" "$tmp/broken.svg/out"
+# a PATH with no tools: `fails` itself needs them, so only export.sh gets it
+if PATH=/nonexistent "$shell" "$root/draw_concepts/pick/export.sh" \
+  "$tmp/good/1.svg" "$tmp/out" 2> "$tmp/err"; then
+  echo "export.sh passed with no tools"; exit 1
+fi
+grep -q "^missing_tool: .*Run code: test-run$" "$tmp/err"
 echo "scripts ok"

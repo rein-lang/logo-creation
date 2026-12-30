@@ -1,3 +1,5 @@
+import { finish } from "./save/finish";
+
 interface Input {
   /** The path of the project folder that needs a logo. */
   project: string;
@@ -5,47 +7,62 @@ interface Input {
   svg: string;
 }
 
+interface LogoSet {
+  /** Did the subagent write the three set versions, or why not? */
+  result: "made" | "bad_svg" | "write_failed" | "agent_stopped";
+  /**
+   * `<result>: <what failed and why>. <what to do>. Run code: <code>`, where
+   * the code is what `echo "$CLAUDE_CODE_SESSION_ID"` prints, or the UTC time
+   * when it prints nothing. `-` when the set is made.
+   */
+  error: string;
+}
+
+interface Export {
+  /**
+   * `saved` when export.sh exits 0. Else the kind that starts its error line,
+   * or `unknown` when it stopped without such a line.
+   */
+  result:
+    | "saved" | "usage" | "missing_tool" | "bad_svg" | "write_failed"
+    | "unknown";
+  /**
+   * The error line of export.sh as it is. For `unknown`, write the same form:
+   * `<kind>: <what failed and why>. <what to do>. Run code: <code>`. `-` when
+   * the files are saved.
+   */
+  error: string;
+}
+
 /**
- * Save the picked concept as the project's logo files, then add the logo
- * to the README.
+ * Save the picked concept as the project's logo files. A failure shows the
+ * user its kind, its cause and its run code.
  */
 export default async function save({ project, svg }: Input) {
-  /** Did the subagent write the three set versions? */
-  const made: boolean = await request(
+  /** Are the three set versions written, or what failed? */
+  const set: LogoSet = await request(
     delegate(model=`use opus model`, task=`Read \`${svg}\`. Make three more
     versions of this SVG from the same paths. Write them to
     \`${project}/.logo/set/\`: \`logo-square.svg\` (inside a full rounded
     square), \`logo-circle.svg\` (inside a circle, for avatars) and
     \`logo-mark.svg\` (no container, readable on white and on #0d1117).
-    Only move or scale the group and change fills. Answer yes when all
+    Only move or scale the group and change fills. Answer made when all
     three exist.`),
   );
 
-  if (!made) {
+  if (set.result !== "made") {
     return askUser(question=`The logo set for ${project} was not made.
-    Make it again, or stop?`);
+    ${set.error} Make it again, or stop?`);
   }
 
-  /** Did `draw_concepts/pick/export.sh` write every logo file? */
-  const saved: boolean = await request(`Run draw_concepts/pick/export.sh ${svg}
-  ${project}/assets ${project}/.logo/set from this program's folder.
-  Answer yes when it exits 0.`);
+  /** Are the logo files written, or what failed? */
+  const files: Export = await request(`Run draw_concepts/pick/export.sh ${svg}
+  ${project}/assets ${project}/.logo/set from this program's folder.`);
 
-  if (!saved) {
-    return askUser(question=`draw_concepts/pick/export.sh failed for ${svg}.
-    Install rsvg-convert and ImageMagick, then run logo-creation again?`);
+  if (files.result !== "saved") {
+    return askUser(question=`The logo files for ${project} were not saved.
+    ${files.error} Correct it and save again, or stop?`);
   }
 
-  return `The logo of ${project} is in \`assets/\`: logo.svg, PNG files
-  from 16 to 512 pixels, favicon.ico, apple-touch-icon.png, and the set
-  logo-square.svg, logo-circle.svg and logo-mark.svg with a 512 px PNG of
-  each. When ${project} is a web app or a site, put favicon.ico and
-  apple-touch-icon.png in the folder it serves files from. Link both in the
-  head of the HTML that the server sends, not in a client-only component:
-  \`<link rel="icon" href="...">\` and \`<link rel="apple-touch-icon"
-  sizes="180x180" href="...">\`. Then read the served HTML with curl and make
-  sure that both links are in it and that each one gives an image. Add the
-  logo to the README of ${project}: a centered \`<p align="center"><img
-  src="assets/logo.svg" width="160"></p>\` above the title. Delete
-  \`.logo/\` in ${project}. Show the user the result.`;
+  return finish(project=project);
 }

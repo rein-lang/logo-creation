@@ -4,23 +4,63 @@
 # the output folder.
 # With a set folder, also copies each *.svg in it and renders it at 512 px.
 # Usage: export.sh <concept svg> <output folder> [set folder]
+# A failure prints one line, "<kind>: <what failed and why>. <what to do>",
+# where <kind> is usage, missing_tool, bad_svg or write_failed.
 set -eu
-svg=${1:?usage: export.sh <concept svg> <output folder> [set folder]}
-out=${2:?usage: export.sh <concept svg> <output folder> [set folder]}
-set_dir=${3:-}
-mkdir -p "$out"
-cp "$svg" "$out/logo.svg"
+code=${CLAUDE_CODE_SESSION_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}
+
+fail() { # <kind> <what failed and why> <what to do>
+  echo "$1: $2. $3. Run code: $code" >&2
+  exit 1
+}
+
+run() { # <kind> <what failed> <what to do> <command...>
+  kind=$1 what=$2 todo=$3
+  shift 3
+  if ! err=$("$@" 2>&1); then
+    fail "$kind" "$what: $(printf '%s\n' "$err" | head -n 1)" "$todo"
+  fi
+}
+
+save() { # <file or folder> <command...>
+  path=$1
+  shift
+  run write_failed "$path was not saved" \
+    "Make sure that the folder is writable and the disk has space" "$@"
+}
+
+draw() { # <svg> <size> <output png> [more rsvg-convert options]
+  from=$1 size=$2 to=$3
+  shift 3
+  run bad_svg "$to was not made from $from" \
+    "Correct the SVG file, or pick another concept" \
+    rsvg-convert "$@" -w "$size" -h "$size" "$from" -o "$to"
+}
+
+[ $# -ge 2 ] || fail usage "export.sh got $# values and needs 2 or 3" \
+  "Run export.sh <concept svg> <output folder> [set folder]"
+svg=$1 out=$2 set_dir=${3:-}
+command -v rsvg-convert > /dev/null ||
+  fail missing_tool "rsvg-convert is not installed" "Install librsvg"
+command -v magick > /dev/null ||
+  fail missing_tool "magick is not installed" "Install ImageMagick 7"
+[ -r "$svg" ] || fail bad_svg "$svg cannot be read" "Pick a concept again"
+
+save "$out" mkdir -p "$out"
+save "$out/logo.svg" cp "$svg" "$out/logo.svg"
 for px in 16 32 48 180 192 512; do
-  rsvg-convert -w "$px" -h "$px" "$svg" -o "$out/logo-$px.png"
+  draw "$svg" "$px" "$out/logo-$px.png"
 done
-magick "$out/logo-16.png" "$out/logo-32.png" "$out/logo-48.png" "$out/favicon.ico"
+save "$out/favicon.ico" magick "$out/logo-16.png" "$out/logo-32.png" \
+  "$out/logo-48.png" "$out/favicon.ico"
 # iOS shows a transparent part as black, so this file has a white background.
-rsvg-convert -b white -w 180 -h 180 "$svg" -o "$out/apple-touch-icon.png"
+draw "$svg" 180 "$out/apple-touch-icon.png" -b white
 if [ -n "$set_dir" ]; then
   for f in "$set_dir"/*.svg; do
+    [ -r "$f" ] || fail bad_svg "$f cannot be read" "Make the logo set again"
     n=$(basename "$f" .svg)
-    cp "$f" "$out/$n.svg"
-    rsvg-convert -w 512 -h 512 "$f" -o "$out/$n-512.png"
+    save "$out/$n.svg" cp "$f" "$out/$n.svg"
+    draw "$f" 512 "$out/$n-512.png"
   done
 fi
 ls "$out"
