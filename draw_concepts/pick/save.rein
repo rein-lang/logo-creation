@@ -1,4 +1,4 @@
-import { Outcome } from "./errors.struct";
+import { Outcome } from "../../errors.struct";
 import { finish } from "./save/finish";
 
 interface Input {
@@ -9,36 +9,27 @@ interface Input {
 }
 
 /**
- * Save the picked concept as the project's logo files. A failure shows the
- * user its cause, what to do and its run code.
+ * Draw the logo set, then save the logo files. A failure shows the user its
+ * cause, what to do and its run code.
  */
 export default async function save({ project, svg }: Input) {
-  /** Are the three set versions written, or what failed? */
-  const set: Outcome = await request(
+  /** Are the logo files written, or what failed? */
+  const files: Outcome = await request(
     delegate(model=`use opus model`, task=`Read \`${svg}\`. Make three more
     versions of this SVG from the same paths. Write them to
     \`${project}/.logo/set/\`: \`logo-square.svg\` (inside a full rounded
     square), \`logo-circle.svg\` (inside a circle, for avatars) and
     \`logo-mark.svg\` (no container, readable on white and on #0d1117).
-    Only move or scale the group and change fills. Answer done when all
-    three exist.`),
+    Only move or scale the group and change fills. Then run
+    draw_concepts/pick/export.sh ${svg} ${project}/assets
+    ${project}/.logo/set from this program's folder. Answer done when it
+    exits 0. Else answer from the line that it prints.`),
   );
-
-  if (set.result !== "done") {
-    return askUser(question=`The logo set for ${project} was not made.
-    ${set.detail} ${set.fix} Run code: ${set.run_code}. Make it again, or
-    stop?`);
-  }
-
-  /** Are the logo files written, or what failed? */
-  const files: Outcome = await request(`Run draw_concepts/pick/export.sh
-  ${svg} ${project}/assets ${project}/.logo/set from this program's folder.
-  Answer done when it exits 0.`);
 
   if (files.result !== "done") {
     return askUser(question=`The logo files for ${project} were not saved.
-    ${files.detail} ${files.fix} Run code: ${files.run_code}. Save them
-    again, or stop?`);
+    ${files.detail} ${files.fix} Deep breath, your picked logo is safe. Run
+    code: ${files.run_code}. Make them again, or stop?`);
   }
 
   return finish(project=project);

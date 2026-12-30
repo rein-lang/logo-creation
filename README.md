@@ -46,11 +46,12 @@ flowchart TD
 | `write_brief.rein` | Reads the project and writes the brief. Asks before it replaces a logo. |
 | `draw_concepts.rein` | A subagent draws three SVG concepts. `check-svg.sh` checks them. |
 | `draw_concepts/pick.rein` | `draw_concepts/preview.sh` renders the concepts. `draw_concepts/mockup.sh` shows them in place. The user picks one or a refinement. |
-| `draw_concepts/pick/errors.struct.rein` | The one type of the save results: the kind, the cause, what to do and the run code. |
 | `draw_concepts/pick/save.rein` | `draw_concepts/pick/export.sh` saves the logo files to `assets/`. |
-| `draw_concepts/pick/save/finish.rein` | Puts the new logo in use: in the README and as the icons of a web app. |
+| `draw_concepts/pick/save/finish.rein` | Puts the new logo in use: in the README and as the icons of a web app. `draw_concepts/pick/save/check-icons.sh` proves the icon links. |
 | `draw_concepts/pick/refine.rein` | Copies the picked concept to `.logo/base.svg`. The next round draws variations of it. |
 | `draw_concepts/mockup.sh` | Shows each concept as a round avatar, a site header and a favicon. |
+| `errors.struct.rein` | The one type for how a step ended. |
+| `fail.sh` | Prints the error line of each script. |
 | `scripts/test.sh` | Self-test for the scripts. |
 
 ## Output

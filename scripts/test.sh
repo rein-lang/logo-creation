@@ -33,18 +33,22 @@ done
 test "$(magick identify -format '%[opaque] %wx%h' "$tmp/assets/apple-touch-icon.png")" = "True 180x180"
 
 mkdir "$tmp/set"
-cp "$tmp/good/1.svg" "$tmp/set/logo-square.svg"
+for n in square circle mark; do
+  cp "$tmp/good/1.svg" "$tmp/set/logo-$n.svg"
+done
 "$root/draw_concepts/pick/export.sh" "$tmp/good/1.svg" "$tmp/set-out" "$tmp/set" > /dev/null
-for f in logo-square.svg logo-square-512.png; do
-  test -s "$tmp/set-out/$f"
+for n in square circle mark; do
+  test -s "$tmp/set-out/logo-$n.svg"
+  test -s "$tmp/set-out/logo-$n-512.png"
 done
 
 # each failure prints one line: its kind, the cause, what to do, a run code
-fails() { # <kind> <export.sh arguments...>
-  kind=$1
-  shift
-  if "$shell" "$root/draw_concepts/pick/export.sh" "$@" > /dev/null 2> "$tmp/err"; then
-    echo "export.sh passed, expected $kind"; exit 1
+pick="$root/draw_concepts/pick"
+fails() { # <kind> <script> <arguments...>
+  kind=$1 script=$2
+  shift 2
+  if PATH="${tools:-$PATH}" "$shell" "$script" "$@" > /dev/null 2> "$tmp/err"; then
+    echo "$script passed, expected $kind"; exit 1
   fi
   if [ "$(wc -l < "$tmp/err")" -ne 1 ] ||
     ! grep -q "^$kind: .*\. .*\. Run code: test-run$" "$tmp/err"; then
@@ -53,35 +57,71 @@ fails() { # <kind> <export.sh arguments...>
 }
 shell=$(command -v sh)
 export CLAUDE_CODE_SESSION_ID=test-run
-mkdir "$tmp/empty"
 echo "not an svg" > "$tmp/broken.svg"
-fails usage
-fails bad_svg "$tmp/none.svg" "$tmp/out"
-fails bad_svg "$tmp/broken.svg" "$tmp/out"
-fails bad_svg "$tmp/good/1.svg" "$tmp/out" "$tmp/empty"
-grep -q "No SVG file is in $tmp/empty" "$tmp/err"
-fails write_failed "$tmp/good/1.svg" "$tmp/broken.svg/out"
-# a PATH with no tools: `fails` itself needs them, so only export.sh gets it
-if PATH=/nonexistent "$shell" "$root/draw_concepts/pick/export.sh" \
-  "$tmp/good/1.svg" "$tmp/out" 2> "$tmp/err"; then
-  echo "export.sh passed with no tools"; exit 1
-fi
-grep -q "^missing_tool: .*Run code: test-run$" "$tmp/err"
+fails usage "$pick/export.sh"
+fails usage "$pick/export.sh" a b c d
+fails bad_svg "$pick/export.sh" "$tmp/none.svg" "$tmp/out"
+fails bad_svg "$pick/export.sh" "$tmp/broken.svg" "$tmp/out"
+rm "$tmp/set/logo-mark.svg"
+fails set_missing "$pick/export.sh" "$tmp/good/1.svg" "$tmp/out" "$tmp/set"
+grep -q "logo-mark.svg was not made" "$tmp/err"
+fails write_failed "$pick/export.sh" "$tmp/good/1.svg" "$tmp/broken.svg/out"
+# a picture that cannot be written is not a bad SVG
+mkdir -p "$tmp/taken/logo-16.png"
+fails write_failed "$pick/export.sh" "$tmp/good/1.svg" "$tmp/taken"
+# a PATH with only what the script needs to find fail.sh
+mkdir "$tmp/few" "$tmp/bin"
+ln -s "$(command -v dirname)" "$tmp/few/dirname"
+tools="$tmp/few"
+fails missing_tool "$pick/export.sh" "$tmp/good/1.svg" "$tmp/out"
+fails missing_tool "$pick/save/check-icons.sh" http://127.0.0.1
 # a tool that fails with no text still gets a cause
-mkdir "$tmp/bin"
 printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/rsvg-convert"
 chmod +x "$tmp/bin/rsvg-convert"
-if PATH="$tmp/bin:$PATH" "$shell" "$root/draw_concepts/pick/export.sh" \
-  "$tmp/good/1.svg" "$tmp/out" 2> "$tmp/err"; then
-  echo "export.sh passed with a broken tool"; exit 1
-fi
-grep -q "^bad_svg: .*rsvg-convert gave no error text\." "$tmp/err"
-# the typed errors must have each kind that export.sh prints
-pick="$root/draw_concepts/pick"
-kinds=$(grep -oE '(fail|run) [a-z]+_?[a-z]+ ' "$pick/export.sh" | cut -d' ' -f2 | sort -u)
-test "$(echo "$kinds" | wc -l)" -ge 4
-for kind in $kinds; do
-  grep -q "\"$kind\"" "$pick/errors.struct.rein" ||
-    { echo "errors.struct.rein has no kind $kind"; exit 1; }
+tools="$tmp/bin:$PATH"
+fails bad_svg "$pick/export.sh" "$tmp/good/1.svg" "$tmp/out"
+grep -q "rsvg-convert gave no error text\." "$tmp/err"
+tools=
+
+# check-icons.sh reads files as a server gives them: curl also reads file://,
+# but only a server gives a type, so a small server is needed
+site="$tmp/site"
+mkdir -p "$site/sub"
+cp "$tmp/assets/favicon.ico" "$tmp/assets/apple-touch-icon.png" "$site"
+cp "$tmp/assets/apple-touch-icon.png" "$site/sub"
+phone='<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">'
+echo "<head><link rel=\"icon\" href=\"/favicon.ico\">$phone</head>" > "$site/index.html"
+printf '<LINK href=../favicon.ico?a=1&amp;b=2 rel="shortcut icon"/>\n<link\n rel=apple-touch-icon href=apple-touch-icon.png>' > "$site/sub/index.html"
+echo "$phone" > "$site/no-icon.html"
+echo '<link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon-precomposed" href="/apple-touch-icon.png">' > "$site/no-phone.html"
+echo "<link rel=\"icon\">$phone" > "$site/no-href.html"
+echo "<link rel=\"icon\" href=\"/gone.ico\">$phone" > "$site/gone.html"
+echo "<link rel=\"icon\" href=\"/index.html\">$phone" > "$site/page.html"
+python3 -I -u -m http.server 0 --bind 127.0.0.1 --directory "$site" > "$tmp/server" 2>&1 &
+server=$!
+trap 'kill "$server" 2> /dev/null; rm -rf "$tmp"' EXIT
+tries=0
+until grep -q 'port [0-9]' "$tmp/server"; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 50 ] || { echo "the test server did not start"; exit 1; }
+  sleep 0.2
 done
+url="http://127.0.0.1:$(sed -nE 's/.* port ([0-9]+).*/\1/p' "$tmp/server" | head -n 1)"
+"$pick/save/check-icons.sh" "$url" > /dev/null
+"$pick/save/check-icons.sh" "$url/sub/?x=/y" > /dev/null
+fails usage "$pick/save/check-icons.sh"
+fails no_server "$pick/save/check-icons.sh" "$url/none"
+fails link_missing "$pick/save/check-icons.sh" "$url/no-icon.html"
+fails link_missing "$pick/save/check-icons.sh" "$url/no-phone.html"
+fails link_missing "$pick/save/check-icons.sh" "$url/no-href.html"
+fails no_image "$pick/save/check-icons.sh" "$url/gone.html"
+fails no_image "$pick/save/check-icons.sh" "$url/page.html"
+
+# the typed errors have each kind of the scripts, and no other
+grep -hv '^#' "$root/fail.sh" "$pick/export.sh" "$pick/save/check-icons.sh" |
+  grep -oE '(fail|run) [a-z]+_?[a-z]+ ' | cut -d' ' -f2 | sort -u > "$tmp/kinds"
+grep -oE '"[a-z_]+"' "$root/errors.struct.rein" | tr -d '"' |
+  grep -vxE 'done|no_web_page|declined' | sort > "$tmp/types"
+diff "$tmp/kinds" "$tmp/types" ||
+  { echo "errors.struct.rein and the scripts have different kinds"; exit 1; }
 echo "scripts ok"

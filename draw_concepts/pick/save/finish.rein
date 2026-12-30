@@ -1,4 +1,4 @@
-import { Outcome } from "../errors.struct";
+import { Outcome } from "../../../errors.struct";
 
 interface Input {
   /** The path of the project folder that has the new logo files. */
@@ -7,7 +7,7 @@ interface Input {
 
 /**
  * Put the logo in the README and the icons in the served HTML of a web app,
- * then prove the icons with curl.
+ * then prove the icons with a script.
  */
 export default async function finish({ project }: Input) {
   /** Do the served pages show the new icons, or what failed? */
@@ -23,10 +23,11 @@ export default async function finish({ project }: Input) {
   Link both in the head of the HTML that the server sends, not in a
   client-only component: \`<link rel="icon" href="...">\` and \`<link
   rel="apple-touch-icon" sizes="180x180" href="...">\`. Replace the old links
-  of these two kinds, so each kind is there once. Then start the app with that
-  command, and read the URL that it prints with curl. Make sure that both
-  links are in that HTML, and that curl gets an image from each one. Stop the
-  app that you started.`);
+  of these two kinds, so each kind is there once. Install what the app needs and
+  start it with that command, on a free port. Then run
+  draw_concepts/pick/save/check-icons.sh <the URL of its first page> from this
+  program's folder. Stop the app that you started. Answer done only when the
+  script exits 0. Else answer from the line that it prints.`);
 
   const not_needed = icons.result === "no_web_page" ||
     icons.result === "declined";
@@ -40,6 +41,6 @@ export default async function finish({ project }: Input) {
   }
 
   return askUser(question=`The logo files are in ${project}/assets, but the
-  icon links are not proven. ${icons.detail} ${icons.fix} Run code:
-  ${icons.run_code}. Check again, or stop?`);
+  icon links are not proven. ${icons.detail} ${icons.fix} Deep breath, your
+  new logo is safe. Run code: ${icons.run_code}. Check again, or stop?`);
 }
