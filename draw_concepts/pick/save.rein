@@ -1,3 +1,6 @@
+import { Outcome } from "../../errors.struct";
+import { finish } from "./save/finish";
+
 interface Input {
   /** The path of the project folder that needs a logo. */
   project: string;
@@ -6,41 +9,28 @@ interface Input {
 }
 
 /**
- * Save the picked concept as the project's logo files, then add the logo
- * to the README.
+ * Draw the logo set, then save the logo files. A failure shows the user its
+ * cause, what to do and its run code.
  */
 export default async function save({ project, svg }: Input) {
-  /** Did the subagent write the three set versions? */
-  const made: boolean = await request(
+  /** Are the logo files written, or what failed? */
+  const files: Outcome = await request(
     delegate(model=`use opus model`, task=`Read \`${svg}\`. Make three more
     versions of this SVG from the same paths. Write them to
     \`${project}/.logo/set/\`: \`logo-square.svg\` (inside a full rounded
     square), \`logo-circle.svg\` (inside a circle, for avatars) and
     \`logo-mark.svg\` (no container, readable on white and on #0d1117).
-    Only move or scale the group and change fills. Answer yes when all
-    three exist.`),
+    Only move or scale the group and change fills. Then run
+    draw_concepts/pick/export.sh ${svg} ${project}/assets
+    ${project}/.logo/set from this program's folder. Answer done when it
+    exits 0. Else answer from the line that it prints.`),
   );
 
-  if (!made) {
-    return askUser(question=`The logo set for ${project} was not made.
-    Make it again, or stop?`);
+  if (files.result !== "done") {
+    return askUser(question=`The logo files for ${project} were not saved.
+    ${files.detail} ${files.fix} Your picked logo is safe and still looks
+    sharp. Run code: ${files.run_code}. Make them again, or stop?`);
   }
 
-  /** Did `draw_concepts/pick/export.sh` write every logo file? */
-  const saved: boolean = await request(`Run draw_concepts/pick/export.sh ${svg}
-  ${project}/assets ${project}/.logo/set from this program's folder.
-  Answer yes when it exits 0.`);
-
-  if (!saved) {
-    return askUser(question=`draw_concepts/pick/export.sh
-    failed for ${svg}. Install
-    rsvg-convert and ImageMagick, then run logo-creation again?`);
-  }
-
-  return `The logo of ${project} is in \`assets/\`: logo.svg, PNG files
-  from 16 to 512 pixels, favicon.ico, and the set logo-square.svg,
-  logo-circle.svg and logo-mark.svg with a 512 px PNG of each. Add the
-  logo to the README of ${project}: a centered \`<p align="center"><img
-  src="assets/logo.svg" width="160"></p>\` above the title. Delete
-  \`.logo/\` in ${project}. Show the user the result.`;
+  return finish(project=project);
 }

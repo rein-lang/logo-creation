@@ -1,0 +1,48 @@
+import { Outcome } from "../../../errors.struct";
+
+interface Input {
+  /** The path of the project folder that has the new logo files. */
+  project: string;
+}
+
+/**
+ * Put the logo in the README and the icons in the served HTML of a web app,
+ * then prove the icons with a script.
+ */
+export default async function finish({ project }: Input) {
+  /** Do the served pages show the new icons, or what failed? */
+  const icons: Outcome = await request(`Add the logo to the README of
+  ${project}: a centered \`<p align="center"><img src="assets/logo.svg"
+  alt="<project name> logo" width="160"></p>\` above the title. When
+  ${project} has no web page, answer no_web_page. Else find its icon links,
+  its icon files and the command in its README or package file that starts it.
+  Show the user the links and files that you will replace and that command,
+  and say that the check can take some minutes. Ask if you can go on. On no,
+  change nothing more, say that the README has the logo, and answer
+  declined. On yes, put favicon.ico and
+  apple-touch-icon.png from \`assets/\` in the folder it serves files from.
+  Link both in the head of the HTML that the server sends, not in a
+  client-only component: \`<link rel="icon" href="...">\` and \`<link
+  rel="apple-touch-icon" sizes="180x180" href="...">\`. Replace the old links
+  of these two kinds, so each kind is there once. Install what the app needs and
+  start it with that command, on a free port. Then run
+  draw_concepts/pick/save/check-icons.sh <the URL of its first page> from this
+  program's folder. Stop the app that you started. Answer done only when the
+  script exits 0. Else answer from the line that it prints.`);
+
+  const not_needed = icons.result === "no_web_page" ||
+    icons.result === "declined";
+
+  if (icons.result === "done" || not_needed) {
+    return `The logo of ${project} is in \`assets/\`: logo.svg, PNG files
+    from 16 to 512 pixels, favicon.ico, apple-touch-icon.png, and the set
+    logo-square.svg, logo-circle.svg and logo-mark.svg with a 512 px PNG of
+    each. Web icons: ${icons.detail} Delete \`.logo/\` in ${project}. Show
+    the user the result.`;
+  }
+
+  return askUser(question=`The logo files are in ${project}/assets, but the
+  check of the icon links did not pass. ${icons.detail} ${icons.fix} Your new
+  logo is safe and still looks sharp. Run code: ${icons.run_code}. Check again,
+  or stop?`);
+}

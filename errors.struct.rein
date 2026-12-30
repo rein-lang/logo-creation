@@ -1,0 +1,28 @@
+/**
+ * How a step ended, and its error when it failed. The one list of the kinds:
+ * scripts/test.sh checks that it has each kind of the scripts, and no other.
+ */
+export default interface Outcome {
+  /**
+   * `done` when the step did all its work, `no_web_page` when the project has
+   * none, and `declined` when the user said no. Else the word that starts the
+   * error line of the script that failed.
+   */
+  result:
+    | "done" | "no_web_page" | "declined"
+    | "usage" | "missing_tool" | "bad_svg" | "set_missing" | "write_failed"
+    | "no_server" | "link_missing" | "no_image";
+  /**
+   * One sentence for the user, with no kind name in it. For a failure: which
+   * file, link or URL failed, and why. Else: what was done or not done.
+   */
+  detail: string;
+  /** For a failure, one sentence that says what to do. Else `-`. */
+  fix: string;
+  /**
+   * The run code at the end of the error line, as it is. When no script
+   * failed, run `fail.sh <kind> "<what failed and why>" "<what to do>"` from
+   * this program's folder: it prints that line. `-` when nothing failed.
+   */
+  run_code: string;
+}
