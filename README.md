@@ -12,7 +12,7 @@ This repo is also an example of a Rein program. It shows typed questions, a suba
 rein install -g "github:rein-lang/logo-creation#<commit sha>"
 ```
 
-The scripts need `rsvg-convert` (librsvg), ImageMagick 7 (`magick`) and `xmllint`. On macOS:
+The scripts need `rsvg-convert` (librsvg), ImageMagick 7 (`magick`), `xmllint`, `curl` and Python 3. On macOS:
 
 ```sh
 brew install librsvg imagemagick

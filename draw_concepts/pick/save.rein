@@ -28,8 +28,8 @@ export default async function save({ project, svg }: Input) {
 
   if (files.result !== "done") {
     return askUser(question=`The logo files for ${project} were not saved.
-    ${files.detail} ${files.fix} Deep breath, your picked logo is safe. Run
-    code: ${files.run_code}. Make them again, or stop?`);
+    ${files.detail} ${files.fix} Your picked logo is safe and still looks
+    sharp. Run code: ${files.run_code}. Make them again, or stop?`);
   }
 
   return finish(project=project);

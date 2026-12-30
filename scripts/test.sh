@@ -60,11 +60,13 @@ export CLAUDE_CODE_SESSION_ID=test-run
 echo "not an svg" > "$tmp/broken.svg"
 fails usage "$pick/export.sh"
 fails usage "$pick/export.sh" a b c d
+fails usage "$root/fail.sh" bad_sgv "It failed" "Try again"
+fails bad_svg "$root/fail.sh" bad_svg "It failed" "Try again"
 fails bad_svg "$pick/export.sh" "$tmp/none.svg" "$tmp/out"
 fails bad_svg "$pick/export.sh" "$tmp/broken.svg" "$tmp/out"
 rm "$tmp/set/logo-mark.svg"
 fails set_missing "$pick/export.sh" "$tmp/good/1.svg" "$tmp/out" "$tmp/set"
-grep -q "logo-mark.svg was not made" "$tmp/err"
+grep -q "did not write .*logo-mark.svg" "$tmp/err"
 fails write_failed "$pick/export.sh" "$tmp/good/1.svg" "$tmp/broken.svg/out"
 # a picture that cannot be written is not a bad SVG
 mkdir -p "$tmp/taken/logo-16.png"
@@ -93,6 +95,8 @@ phone='<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"
 echo "<head><link rel=\"icon\" href=\"/favicon.ico\">$phone</head>" > "$site/index.html"
 printf '<LINK href=../favicon.ico?a=1&amp;b=2 rel="shortcut icon"/>\n<link\n rel=apple-touch-icon href=apple-touch-icon.png>' > "$site/sub/index.html"
 echo "$phone" > "$site/no-icon.html"
+echo "<!-- <link rel=\"icon\" href=\"/favicon.ico\"> -->$phone" > "$site/comment.html"
+echo '<base href="/sub/"><link rel="icon apple-touch-icon" href="apple-touch-icon.png">' > "$site/base.html"
 echo '<link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon-precomposed" href="/apple-touch-icon.png">' > "$site/no-phone.html"
 echo "<link rel=\"icon\">$phone" > "$site/no-href.html"
 echo "<link rel=\"icon\" href=\"/gone.ico\">$phone" > "$site/gone.html"
@@ -109,12 +113,15 @@ done
 url="http://127.0.0.1:$(sed -nE 's/.* port ([0-9]+).*/\1/p' "$tmp/server" | head -n 1)"
 "$pick/save/check-icons.sh" "$url" > /dev/null
 "$pick/save/check-icons.sh" "$url/sub/?x=/y" > /dev/null
+"$pick/save/check-icons.sh" "$url/base.html" | grep -qF "$url/sub/apple-touch-icon.png"
 fails usage "$pick/save/check-icons.sh"
+fails link_missing "$pick/save/check-icons.sh" "$url/comment.html"
 fails no_server "$pick/save/check-icons.sh" "$url/none"
 fails link_missing "$pick/save/check-icons.sh" "$url/no-icon.html"
 fails link_missing "$pick/save/check-icons.sh" "$url/no-phone.html"
 fails link_missing "$pick/save/check-icons.sh" "$url/no-href.html"
 fails no_image "$pick/save/check-icons.sh" "$url/gone.html"
+grep -q "was not read: curl: " "$tmp/err"
 fails no_image "$pick/save/check-icons.sh" "$url/page.html"
 
 # the typed errors have each kind of the scripts, and no other

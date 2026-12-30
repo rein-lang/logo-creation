@@ -4,7 +4,7 @@
 code=${CLAUDE_CODE_SESSION_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}
 
 fail() { # <kind> <what failed and why> <what to do>
-  echo "$1: $2. $3. Deep breath, your drawings are safe. Run code: $code" >&2
+  echo "$1: $2. $3. Your drawings are safe and the pencils are still sharp. Run code: $code" >&2
   exit 1
 }
 
@@ -27,6 +27,8 @@ case $0 in
   fail.sh | */fail.sh)
     [ $# -eq 3 ] || fail usage "fail.sh got $# values and needs 3" \
       "Give the kind, what failed and what to do"
+    grep -q "| \"$1\"" "$(dirname "$0")/errors.struct.rein" ||
+      fail usage "$1 is not a kind of errors.struct.rein" "Use a kind of that file"
     fail "$@"
     ;;
 esac

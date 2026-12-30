@@ -18,7 +18,8 @@ export default async function finish({ project }: Input) {
   its icon files and the command in its README or package file that starts it.
   Show the user the links and files that you will replace and that command,
   and say that the check can take some minutes. Ask if you can go on. On no,
-  change nothing more and answer declined. On yes, put favicon.ico and
+  change nothing more, say that the README has the logo, and answer
+  declined. On yes, put favicon.ico and
   apple-touch-icon.png from \`assets/\` in the folder it serves files from.
   Link both in the head of the HTML that the server sends, not in a
   client-only component: \`<link rel="icon" href="...">\` and \`<link
@@ -41,6 +42,7 @@ export default async function finish({ project }: Input) {
   }
 
   return askUser(question=`The logo files are in ${project}/assets, but the
-  icon links are not proven. ${icons.detail} ${icons.fix} Deep breath, your
-  new logo is safe. Run code: ${icons.run_code}. Check again, or stop?`);
+  check of the icon links did not pass. ${icons.detail} ${icons.fix} Your new
+  logo is safe and still looks sharp. Run code: ${icons.run_code}. Check again,
+  or stop?`);
 }

@@ -4,8 +4,7 @@
 # the output folder.
 # With a set folder, also copies its three SVG files and renders each at 512 px.
 # Usage: export.sh <concept svg> <output folder> [set folder]
-# A failure prints the one line of fail.sh, with the kind usage, missing_tool,
-# bad_svg, set_missing or write_failed.
+# A failure prints the one line of fail.sh.
 set -eu
 # shellcheck source=../../fail.sh
 . "$(dirname "$0")/../../fail.sh"
@@ -19,7 +18,7 @@ save() { # <file or folder> <command...>
 
 check() { # <svg>
   run bad_svg "$1 is not a picture" \
-    "Correct the SVG file, or pick another concept" rsvg-convert "$1"
+    "Our drawing step made it wrong, so draw it again" rsvg-convert "$1"
 }
 
 draw() { # <checked svg> <size> <output png> [more rsvg-convert options]
@@ -47,7 +46,8 @@ draw "$svg" 180 "$out/apple-touch-icon.png" -b white
 if [ -n "$set_dir" ]; then
   for n in logo-square logo-circle logo-mark; do
     f=$set_dir/$n.svg
-    [ -e "$f" ] || fail set_missing "$f was not made" "Make the logo set again"
+    [ -e "$f" ] || fail set_missing \
+      "Our step that draws the logo set did not write $f" "Draw the set again"
     check "$f"
     save "$out/$n.svg" cp "$f" "$out/$n.svg"
     draw "$f" 512 "$out/$n-512.png"
