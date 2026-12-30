@@ -59,6 +59,7 @@ fails usage
 fails bad_svg "$tmp/none.svg" "$tmp/out"
 fails bad_svg "$tmp/broken.svg" "$tmp/out"
 fails bad_svg "$tmp/good/1.svg" "$tmp/out" "$tmp/empty"
+grep -q "No SVG file is in $tmp/empty" "$tmp/err"
 fails write_failed "$tmp/good/1.svg" "$tmp/broken.svg/out"
 # a PATH with no tools: `fails` itself needs them, so only export.sh gets it
 if PATH=/nonexistent "$shell" "$root/draw_concepts/pick/export.sh" \
@@ -66,4 +67,21 @@ if PATH=/nonexistent "$shell" "$root/draw_concepts/pick/export.sh" \
   echo "export.sh passed with no tools"; exit 1
 fi
 grep -q "^missing_tool: .*Run code: test-run$" "$tmp/err"
+# a tool that fails with no text still gets a cause
+mkdir "$tmp/bin"
+printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/rsvg-convert"
+chmod +x "$tmp/bin/rsvg-convert"
+if PATH="$tmp/bin:$PATH" "$shell" "$root/draw_concepts/pick/export.sh" \
+  "$tmp/good/1.svg" "$tmp/out" 2> "$tmp/err"; then
+  echo "export.sh passed with a broken tool"; exit 1
+fi
+grep -q "^bad_svg: .*rsvg-convert gave no error text\." "$tmp/err"
+# the typed errors must have each kind that export.sh prints
+pick="$root/draw_concepts/pick"
+kinds=$(grep -oE '(fail|run) [a-z]+_?[a-z]+ ' "$pick/export.sh" | cut -d' ' -f2 | sort -u)
+test "$(echo "$kinds" | wc -l)" -ge 4
+for kind in $kinds; do
+  grep -q "\"$kind\"" "$pick/errors.struct.rein" ||
+    { echo "errors.struct.rein has no kind $kind"; exit 1; }
+done
 echo "scripts ok"

@@ -1,26 +1,8 @@
+import { Outcome } from "../errors.struct";
+
 interface Input {
   /** The path of the project folder that has the new logo files. */
   project: string;
-}
-
-interface Icons {
-  /**
-   * `linked` when curl read both links in the served HTML and an image from
-   * each one. `no_web_page` when the project has no web page. Else the first
-   * failure: `write_failed` a file was not changed, `no_server` the app did
-   * not start or its page was not read, `link_missing` the served HTML does
-   * not have one of the links, `no_image` a link does not give an image.
-   */
-  result:
-    | "linked" | "no_web_page" | "write_failed" | "no_server"
-    | "link_missing" | "no_image";
-  /**
-   * `<result>: <which link or file failed, at which URL, and why>. <what to
-   * do>. Run code: <code>`, where the code is what
-   * `echo "$CLAUDE_CODE_SESSION_ID"` prints, or the UTC time when it prints
-   * nothing. `-` for `linked` and `no_web_page`.
-   */
-  error: string;
 }
 
 /**
@@ -29,28 +11,35 @@ interface Icons {
  */
 export default async function finish({ project }: Input) {
   /** Do the served pages show the new icons, or what failed? */
-  const icons: Icons = await request(`Add the logo to the README of
+  const icons: Outcome = await request(`Add the logo to the README of
   ${project}: a centered \`<p align="center"><img src="assets/logo.svg"
-  width="160"></p>\` above the title. When ${project} has a web page, tell the
-  user that you now change its icon links. Put favicon.ico and
+  alt="<project name> logo" width="160"></p>\` above the title. When
+  ${project} has no web page, answer no_web_page. Else find its icon links,
+  its icon files and the command in its README or package file that starts it.
+  Show the user the links and files that you will replace and that command,
+  and say that the check can take some minutes. Ask if you can go on. On no,
+  change nothing more and answer declined. On yes, put favicon.ico and
   apple-touch-icon.png from \`assets/\` in the folder it serves files from.
   Link both in the head of the HTML that the server sends, not in a
   client-only component: \`<link rel="icon" href="...">\` and \`<link
   rel="apple-touch-icon" sizes="180x180" href="...">\`. Replace the old links
-  of these two kinds, so each kind is there once. Then start the app with the
-  command in its README or package file, and read the URL that it prints with
-  curl. Make sure that both links are in that HTML, and that curl gets an
-  image from each one. Stop the app that you started.`);
+  of these two kinds, so each kind is there once. Then start the app with that
+  command, and read the URL that it prints with curl. Make sure that both
+  links are in that HTML, and that curl gets an image from each one. Stop the
+  app that you started.`);
 
-  if (icons.result !== "linked" && icons.result !== "no_web_page") {
-    return askUser(question=`The logo files are in ${project}/assets, but the
-    icon links are not proven. ${icons.error} Correct it and check again, or
-    stop?`);
+  const not_needed = icons.result === "no_web_page" ||
+    icons.result === "declined";
+
+  if (icons.result === "done" || not_needed) {
+    return `The logo of ${project} is in \`assets/\`: logo.svg, PNG files
+    from 16 to 512 pixels, favicon.ico, apple-touch-icon.png, and the set
+    logo-square.svg, logo-circle.svg and logo-mark.svg with a 512 px PNG of
+    each. Web icons: ${icons.detail} Delete \`.logo/\` in ${project}. Show
+    the user the result.`;
   }
 
-  return `The logo of ${project} is in \`assets/\`: logo.svg, PNG files
-  from 16 to 512 pixels, favicon.ico, apple-touch-icon.png, and the set
-  logo-square.svg, logo-circle.svg and logo-mark.svg with a 512 px PNG of
-  each. Web icons: ${icons.result}. Delete \`.logo/\` in ${project}. Show the
-  user the result.`;
+  return askUser(question=`The logo files are in ${project}/assets, but the
+  icon links are not proven. ${icons.detail} ${icons.fix} Run code:
+  ${icons.run_code}. Check again, or stop?`);
 }

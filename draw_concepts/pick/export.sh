@@ -18,7 +18,8 @@ run() { # <kind> <what failed> <what to do> <command...>
   kind=$1 what=$2 todo=$3
   shift 3
   if ! err=$("$@" 2>&1); then
-    fail "$kind" "$what: $(printf '%s\n' "$err" | head -n 1)" "$todo"
+    err=$(printf '%s\n' "$err" | head -n 1)
+    fail "$kind" "$what: ${err:-$1 gave no error text}" "$todo"
   fi
 }
 
@@ -57,6 +58,8 @@ save "$out/favicon.ico" magick "$out/logo-16.png" "$out/logo-32.png" \
 draw "$svg" 180 "$out/apple-touch-icon.png" -b white
 if [ -n "$set_dir" ]; then
   for f in "$set_dir"/*.svg; do
+    [ -e "$f" ] ||
+      fail bad_svg "No SVG file is in $set_dir" "Make the logo set again"
     [ -r "$f" ] || fail bad_svg "$f cannot be read" "Make the logo set again"
     n=$(basename "$f" .svg)
     save "$out/$n.svg" cp "$f" "$out/$n.svg"
